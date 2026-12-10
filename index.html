@@ -7,7 +7,7 @@
 <meta name="description" content="JetPros pilot history and insurance information form.">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" type="image/png" href="assets/jetpros-logo-small.png">
-<link rel="stylesheet" href="assets/styles.css">
+<link rel="stylesheet" href="assets/styles.css?v=2">
 </head>
 <body>
 <header class="site-header">
@@ -21,7 +21,19 @@
 </header>
 
 <main class="wrap">
-  <p class="intro">Please complete every section that applies to you. Fields marked <span class="req">*</span> are required. When you submit, your answers go straight to JetPros Operations. Your progress is saved in this browser until you submit.</p>
+  <p class="intro">Please complete every section that applies to you. Fields marked <span class="req">*</span> are required. When you submit, your answers go straight to JetPros Operations. Your progress is saved in this browser until you submit. Use “Download PDF” at any time to save a copy.</p>
+
+  <section class="card thanks" id="thanks" hidden>
+    <div class="thanks-icon" aria-hidden="true">&#10003;</div>
+    <h2>Thank you<span id="thanksName"></span>.</h2>
+    <p>Your Pilot History Form was submitted to JetPros Operations, with a PDF copy attached.</p>
+    <p class="thanks-actions">
+      <a class="btn primary" id="thanksDl" href="#">Download a copy (PDF)</a>
+      <a class="btn secondary" id="thanksNew" href="./">Start a new form</a>
+    </p>
+    <p class="hint" id="thanksFile"></p>
+    <p class="hint" id="thanksNoCopy" hidden>A downloadable copy isn’t available in this browser tab. JetPros Operations received the PDF with your submission.</p>
+  </section>
 
   <form id="pilotForm" novalidate>
     <!-- Honeypot (spam trap): real users never see or fill this -->
@@ -196,7 +208,8 @@
 
     <div class="actions">
       <button type="submit" class="btn primary" id="submitBtn">Submit to JetPros</button>
-      <button type="button" class="btn secondary" id="printBtn">Print / Save PDF</button>
+      <button type="button" class="btn secondary" id="downloadBtn">Download PDF</button>
+      <button type="button" class="btn link" id="printBtn">Print</button>
       <button type="button" class="btn link" id="resetBtn">Clear form</button>
     </div>
   </form>
@@ -227,6 +240,9 @@
   </div>
 </template>
 
-<script src="assets/app.js"></script>
+<script src="assets/vendor/jspdf.umd.min.js"></script>
+<script src="assets/vendor/jspdf.plugin.autotable.min.js"></script>
+<script src="assets/pdf.js?v=2"></script>
+<script src="assets/app.js?v=2"></script>
 </body>
 </html>

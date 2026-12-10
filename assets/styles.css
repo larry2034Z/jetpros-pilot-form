@@ -150,6 +150,15 @@ form.done #submitBtn { display: none; }
 
 .site-footer { color: var(--muted); font-size: 12px; padding: 18px 0 30px; border-top: 1px solid var(--line); text-align: center; }
 
+/* Thank-you state */
+.thanks { text-align: center; padding: 36px 24px 30px; margin-top: 28px; }
+.thanks h2 { display: block; font-size: 22px; margin-bottom: 8px; }
+.thanks p { color: var(--ink-2); margin: 6px 0; }
+.thanks-icon { width: 52px; height: 52px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); border: 2px solid #a6dcbf; display: grid; place-items: center; font-size: 26px; font-weight: 700; margin: 0 auto 12px; }
+.thanks-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 18px 0 8px !important; }
+a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+[hidden] { display: none !important; }
+
 /* ---------- Tablet ---------- */
 @media (max-width: 860px) {
   .check-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }

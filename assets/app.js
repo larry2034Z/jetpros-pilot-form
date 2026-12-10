@@ -8,7 +8,9 @@
   // After FormSubmit activation you may replace the email with the random
   // alias FormSubmit provides (e.g. https://formsubmit.co/ajax/abc123...) so the
   // address is not visible in the page source.
-  var ENDPOINT = 'https://formsubmit.co/ajax/ops@jetpros.com';
+  var FORM_ENDPOINT = 'https://formsubmit.co/ops@jetpros.com';      // multipart (with PDF attachment)
+  var ENDPOINT = 'https://formsubmit.co/ajax/ops@jetpros.com';      // AJAX JSON fallback (no attachment)
+  var LOGO_URL = 'assets/jetpros-logo-pdf.png';
   var STORAGE_KEY = 'jetpros-pilot-form-v1';
   var DASH = ' \u2013 '; // " – "
 
@@ -172,7 +174,7 @@
   }
 
   // ---- Build payload (human-readable keys, form order) --------------------
-  function buildPayload() {
+  function buildPayload(submittedAt) {
     var p = {};
     var name = val($('#pilotName'));
     // FormSubmit control fields (hidden from the email table)
@@ -235,7 +237,7 @@
     p['Applicant Certification'] = $('#attest').checked ? $('#attest').getAttribute('data-true') : 'NOT CERTIFIED';
     p['Signature (Typed Full Name)'] = val($('#sigName'));
     p['Signature Date'] = val($('#sigDate'));
-    p['Submitted'] = new Date().toLocaleString('en-US', { timeZoneName: 'short' });
+    p['Submitted'] = submittedAt || stamp(new Date());
     return p;
   }
 
@@ -289,7 +291,156 @@
   }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
 
+  // ---- Structured data for the PDF ---------------------------------------
+  function collect(submittedAt) {
+    var rowsOf = function (sel, keys) {
+      return $$(sel + ' > .row-card').map(function (rc) {
+        var o = {};
+        Object.keys(keys).forEach(function (k) { o[k] = val($('[data-col="' + keys[k] + '"]', rc)); });
+        return o;
+      });
+    };
+    var otherN = 0;
+    var mm = [];
+    $$('#mmBody > tr').forEach(function (tr) {
+      var type;
+      if (tr.classList.contains('custom')) { otherN++; type = val($('.type-input', tr)) || ('Other Type ' + otherN); }
+      else type = tr.getAttribute('data-type');
+      var values = $$('input[data-col]', tr).map(function (i) { return val(i); });
+      if (values.some(function (v) { return v !== ''; })) mm.push({ type: type, values: values });
+    });
+    return {
+      pilotName: val($('#pilotName')), faaCert: val($('#faaCert')), dob: val($('#dob')),
+      address: val($('#address')), phone: val($('#phone')), email: val($('#email')),
+      occupation: val($('#occupation')), namedInsured: val($('#namedInsured')),
+      certs: $$('fieldset[data-type="checkgroup"] input').map(function (c) { return { label: c.value, checked: c.checked }; }),
+      otherCerts: val($('#otherCerts')),
+      medical: { date: val($('#medDate')), cls: radioVal('medClass'), options: ['First', 'Second', 'Third', 'BasicMed'] },
+      questions: QUESTIONS.map(function (q, i) { return { n: i + 1, text: q, answer: radioVal('q' + (i + 1)) }; }),
+      anyYes: anyYes(), explanation: val($('#explain')),
+      employment: rowsOf('#employmentRows', { employer: 'Employer', dates: 'Dates Employed', occupation: 'Occupation' }),
+      totalHours: $$('#totalHours input').map(function (el) { return [el.previousElementSibling.textContent, val(el)]; }),
+      training: rowsOf('#trainingRows', { school: 'School', model: 'Model', dates: 'Dates Attended' }),
+      makeModel: mm,
+      lastFR: val($('#lastFR')),
+      attest: $('#attest').checked, sigName: val($('#sigName')), sigDate: val($('#sigDate')),
+      submittedAt: submittedAt || null,
+      generatedAt: stamp(new Date())
+    };
+  }
+
+  // ---- PDF ----------------------------------------------------------------
+  var logoPromise = null;
+  function loadLogo() {
+    if (!logoPromise) {
+      logoPromise = fetch(LOGO_URL).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) {
+        if (!b) return null;
+        return new Promise(function (res) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = function () { res(null); }; fr.readAsDataURL(b); });
+      }).catch(function () { return null; });
+    }
+    return logoPromise;
+  }
+  function makePdf(submittedAt, when) {
+    return loadLogo().then(function (logo) {
+      if (!window.JetProsPDF || !window.jspdf) throw new Error('PDF library not loaded');
+      var data = collect(submittedAt);
+      var doc = window.JetProsPDF.build(data, logo);
+      return { blob: doc.output('blob'), fileName: window.JetProsPDF.fileName(data.pilotName, when || new Date()), name: data.pilotName };
+    });
+  }
+  function downloadBlob(blob, fileName) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = fileName; a.rel = 'noopener';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  }
+  function blobToDataUrl(blob) {
+    return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = rej; fr.readAsDataURL(blob); });
+  }
+  function dataUrlToBlob(u) {
+    var parts = u.split(','), bin = atob(parts[1]), arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: 'application/pdf' });
+  }
+  function stamp(d) {
+    return d.toLocaleString('en-US', { year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+  }
+
+  var dlBtn = $('#downloadBtn');
+  dlBtn.addEventListener('click', function () {
+    var label = dlBtn.textContent;
+    dlBtn.disabled = true; dlBtn.textContent = 'Preparing PDF\u2026';
+    var sub = lastSubmitted; // after an in-page (AJAX) success, keep the submitted copy
+    var p = sub ? Promise.resolve(sub) : makePdf(null);
+    p.then(function (r) { downloadBlob(r.blob, r.fileName); })
+      .catch(function () { showStatus('error', '<strong>Could not create the PDF.</strong> Please try again, or use Print instead.'); })
+      .then(function () { dlBtn.disabled = false; dlBtn.textContent = label; });
+  });
+
   // ---- Submit -------------------------------------------------------------
+  var lastSubmitted = null;
+  var PENDING_KEY = 'jetpros-pilot-form-submitted';
+
+  function canAttachFile() {
+    try {
+      var dt = new DataTransfer();
+      dt.items.add(new File(['x'], 'x.pdf', { type: 'application/pdf' }));
+      var i = document.createElement('input'); i.type = 'file'; i.files = dt.files;
+      return i.files && i.files.length === 1;
+    } catch (_) { return false; }
+  }
+
+  // Documented FormSubmit file-upload path: a real multipart/form-data POST
+  // to the standard endpoint, which then redirects back to `_next`.
+  function multipartSubmit(payload, pdf) {
+    var f = document.createElement('form');
+    f.method = 'POST';
+    f.action = FORM_ENDPOINT;
+    f.enctype = 'multipart/form-data';
+    f.acceptCharset = 'UTF-8';
+    f.style.display = 'none';
+    var add = function (k, v) { var ta = document.createElement('textarea'); ta.name = k; ta.value = v == null ? '' : v; f.appendChild(ta); };
+    Object.keys(payload).forEach(function (k) { add(k, payload[k]); });
+    add('_next', location.origin + location.pathname + '?submitted=1');
+    var fi = document.createElement('input');
+    fi.type = 'file'; fi.name = 'attachment';
+    var dt = new DataTransfer();
+    dt.items.add(new File([pdf.blob], pdf.fileName, { type: 'application/pdf' }));
+    fi.files = dt.files;
+    f.appendChild(fi);
+    document.body.appendChild(f);
+    f.submit();
+  }
+
+  function ajaxSubmit(payload, pdf) {
+    return fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) { return { ok: res.ok, data: data }; });
+    }).then(function (r) {
+      var success = r.ok && (r.data.success === true || r.data.success === 'true');
+      if (success) {
+        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+        form.classList.add('done');
+        lastSubmitted = pdf;
+        var link = pdf ? ' <a href="#" id="statusDl">Download a copy (PDF)</a>' : '';
+        showStatus('success', '<strong>Thank you, ' + esc(payload['Pilot\u2019s Name']) + '. Your form was submitted.</strong> JetPros Operations has received your information.' + link);
+        if (pdf) {
+          $('#statusDl').addEventListener('click', function (e) { e.preventDefault(); downloadBlob(pdf.blob, pdf.fileName); });
+          downloadBlob(pdf.blob, pdf.fileName); // keep a copy for the pilot (attachment not possible on this path)
+        }
+      } else {
+        var msg = (r.data && r.data.message) ? esc(r.data.message) : 'The server did not accept the submission.';
+        showStatus('error', '<strong>Submission failed.</strong> ' + msg + '<br>Your answers are still here. Please try again, or use \u201cDownload PDF\u201d and email the PDF to <a href="mailto:ops@jetpros.com">ops@jetpros.com</a>.');
+      }
+    }).catch(function () {
+      showStatus('error', '<strong>Submission failed: we could not reach the server.</strong> Check your connection and try again. Your answers are saved in this browser. You can also use \u201cDownload PDF\u201d and email it to <a href="mailto:ops@jetpros.com">ops@jetpros.com</a>.');
+    });
+  }
+
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     var firstBad = validate();
@@ -303,34 +454,56 @@
       }, 400);
       return;
     }
-    var payload = buildPayload();
+    var now = new Date();
+    var submittedAt = stamp(now);
+    var payload = buildPayload(submittedAt);
     submitBtn.disabled = true;
     submitBtn.textContent = 'Submitting\u2026';
     statusEl.hidden = true;
+    var reset = function () { submitBtn.disabled = false; submitBtn.textContent = 'Submit to JetPros'; };
 
-    fetch(ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify(payload)
-    }).then(function (res) {
-      return res.json().catch(function () { return {}; }).then(function (data) { return { ok: res.ok, data: data }; });
-    }).then(function (r) {
-      var success = r.ok && (r.data.success === true || r.data.success === 'true');
-      if (success) {
-        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
-        form.classList.add('done');
-        showStatus('success', '<strong>Thank you, ' + esc(payload['Pilot’s Name']) + '. Your form was submitted.</strong> JetPros Operations has received your information. You can still use “Print / Save PDF” to keep a copy for your records.');
+    makePdf(submittedAt, now).then(function (pdf) {
+      payload['PDF Copy'] = pdf.fileName + ' (attached)';
+      return blobToDataUrl(pdf.blob).then(function (dataUrl) {
+        try {
+          sessionStorage.setItem(PENDING_KEY, JSON.stringify({ name: payload['Pilot\u2019s Name'], fileName: pdf.fileName, pdf: dataUrl }));
+        } catch (_) { /* storage full: success page simply won't offer the copy */ }
+        return pdf;
+      });
+    }, function () { return null; }).then(function (pdf) {
+      if (pdf && canAttachFile()) {
+        multipartSubmit(payload, pdf); // navigates away; FormSubmit redirects back to ?submitted=1
+        setTimeout(reset, 15000);
       } else {
-        var msg = (r.data && r.data.message) ? esc(r.data.message) : 'The server did not accept the submission.';
-        showStatus('error', '<strong>Submission failed.</strong> ' + msg + '<br>Your answers are still here. Please try again, or use “Print / Save PDF” and email the PDF to <a href="mailto:ops@jetpros.com">ops@jetpros.com</a>.');
+        if (pdf) payload['PDF Copy'] = pdf.fileName + ' (saved by pilot; attachment not supported by this browser)';
+        else delete payload['PDF Copy'];
+        ajaxSubmit(payload, pdf).then(reset);
       }
-    }).catch(function () {
-      showStatus('error', '<strong>Submission failed: we could not reach the server.</strong> Check your connection and try again. Your answers are saved in this browser. You can also use “Print / Save PDF” and email it to <a href="mailto:ops@jetpros.com">ops@jetpros.com</a>.');
-    }).then(function () {
-      submitBtn.disabled = false;
-      submitBtn.textContent = 'Submit to JetPros';
     });
   });
+
+  // ---- Returning from FormSubmit (?submitted=1) ---------------------------
+  function showThanks() {
+    var info = null;
+    try { info = JSON.parse(sessionStorage.getItem(PENDING_KEY) || 'null'); } catch (_) {}
+    try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+    form.hidden = true;
+    var intro = $('.intro'); if (intro) intro.hidden = true;
+    var box = $('#thanks');
+    box.hidden = false;
+    $('#thanksName').textContent = info && info.name ? ', ' + info.name : '';
+    var dl = $('#thanksDl');
+    if (info && info.pdf) {
+      var blob = dataUrlToBlob(info.pdf);
+      dl.href = URL.createObjectURL(blob);
+      dl.download = info.fileName;
+      dl.textContent = 'Download a copy (PDF)';
+      $('#thanksFile').textContent = info.fileName;
+    } else {
+      dl.hidden = true;
+      $('#thanksNoCopy').hidden = false;
+    }
+  }
 
   // ---- Live behaviors -----------------------------------------------------
   function syncExplain() {
@@ -378,6 +551,7 @@
   });
 
   $('#printBtn').addEventListener('click', function () { window.print(); });
+  $('#thanksNew') && $('#thanksNew').addEventListener('click', function () { try { sessionStorage.removeItem(PENDING_KEY); } catch (_) {} });
   $('#resetBtn').addEventListener('click', function () {
     if (!confirm('Clear every answer on this form?')) return;
     try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
@@ -440,6 +614,9 @@
   }
   syncExplain();
 
+  if (/[?&]submitted=1\b/.test(location.search)) showThanks();
+  loadLogo();
+
   // Expose for testing
-  window.__jetprosForm = { buildPayload: buildPayload, validate: validate, ENDPOINT: ENDPOINT };
+  window.__jetprosForm = { buildPayload: buildPayload, collect: collect, makePdf: makePdf, validate: validate, ENDPOINT: ENDPOINT, FORM_ENDPOINT: FORM_ENDPOINT };
 })();
