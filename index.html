@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pilot History Form | JetPros</title>
+<meta name="description" content="JetPros pilot history and insurance information form.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" href="assets/jetpros-logo-small.png">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <img class="logo" src="assets/jetpros-logo.png" alt="JetPros" width="2384" height="900">
+    <div class="header-text">
+      <h1>Pilot History Form</h1>
+      <p>Named Insured: <strong>JetPros, LLC</strong></p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="intro">Please complete every section that applies to you. Fields marked <span class="req">*</span> are required. When you submit, your answers go straight to JetPros Operations. Your progress is saved in this browser until you submit.</p>
+
+  <form id="pilotForm" novalidate>
+    <!-- Honeypot (spam trap): real users never see or fill this -->
+    <input type="text" name="_honey" id="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+    <!-- GENERAL INFORMATION -->
+    <section class="card" id="sec-general">
+      <h2><span class="num">1</span>General Information</h2>
+      <div class="grid two">
+        <div class="field">
+          <label for="pilotName">Pilot’s Name <span class="req">*</span></label>
+          <input id="pilotName" type="text" autocomplete="name" required data-key="Pilot’s Name">
+        </div>
+        <div class="field">
+          <label for="faaCert">FAA Certificate Number <span class="req">*</span></label>
+          <input id="faaCert" type="text" autocapitalize="characters" required data-key="FAA Certificate Number">
+        </div>
+        <div class="field">
+          <label for="dob">Date of Birth <span class="req">*</span></label>
+          <input id="dob" type="date" autocomplete="bday" required data-key="Date of Birth">
+        </div>
+        <div class="field">
+          <label for="phone">Phone <span class="req">*</span></label>
+          <input id="phone" type="tel" autocomplete="tel" inputmode="tel" required data-key="Phone">
+        </div>
+        <div class="field span-2">
+          <label for="address">Address</label>
+          <textarea id="address" rows="2" autocomplete="street-address" data-key="Address" placeholder="Street, City, State ZIP"></textarea>
+        </div>
+        <div class="field">
+          <label for="email">Email <span class="req">*</span></label>
+          <input id="email" type="email" autocomplete="email" inputmode="email" required data-key="Email">
+        </div>
+        <div class="field">
+          <label for="occupation">Occupation</label>
+          <input id="occupation" type="text" value="Pro Pilot, Full Time" data-key="Occupation">
+        </div>
+        <div class="field span-2">
+          <label for="namedInsured">Named Insured</label>
+          <input id="namedInsured" type="text" value="JetPros, LLC" readonly data-key="Named Insured">
+        </div>
+      </div>
+
+      <fieldset class="checks" data-key="Certificates &amp; Ratings Held" data-type="checkgroup">
+        <legend>Certificates &amp; Ratings Held <span class="hint">(check all that apply)</span></legend>
+        <div class="check-grid">
+          <label class="check"><input type="checkbox" value="Private"><span>Private</span></label>
+          <label class="check"><input type="checkbox" value="Commercial"><span>Commercial</span></label>
+          <label class="check"><input type="checkbox" value="ATP"><span>ATP</span></label>
+          <label class="check"><input type="checkbox" value="Instrument"><span>Instrument</span></label>
+          <label class="check"><input type="checkbox" value="A&amp;P Mechanic"><span>A&amp;P Mechanic</span></label>
+          <label class="check"><input type="checkbox" value="Single Engine Land"><span>Single Engine Land</span></label>
+          <label class="check"><input type="checkbox" value="Multi Engine Land"><span>Multi Engine Land</span></label>
+          <label class="check"><input type="checkbox" value="CFI"><span>CFI</span></label>
+          <label class="check"><input type="checkbox" value="CFII"><span>CFII</span></label>
+          <label class="check"><input type="checkbox" value="MEI"><span>MEI</span></label>
+        </div>
+      </fieldset>
+
+      <div class="field">
+        <label for="otherCerts">Other Certificates or Ratings</label>
+        <textarea id="otherCerts" rows="2" data-key="Other Certificates or Ratings" placeholder="Type ratings, other certificates, etc."></textarea>
+      </div>
+    </section>
+
+    <!-- MEDICAL -->
+    <section class="card" id="sec-medical">
+      <h2><span class="num">2</span>FAA Medical Certificate</h2>
+      <div class="grid two">
+        <div class="field">
+          <label for="medDate">Date Issued</label>
+          <input id="medDate" type="date" data-key="FAA Medical – Date Issued">
+        </div>
+        <fieldset class="field radios-inline" data-key="FAA Medical – Class" data-type="radiogroup" data-name="medClass">
+          <legend>Class</legend>
+          <div class="seg">
+            <label><input type="radio" name="medClass" value="First"><span>First</span></label>
+            <label><input type="radio" name="medClass" value="Second"><span>Second</span></label>
+            <label><input type="radio" name="medClass" value="Third"><span>Third</span></label>
+            <label><input type="radio" name="medClass" value="BasicMed"><span>BasicMed</span></label>
+          </div>
+        </fieldset>
+      </div>
+    </section>
+
+    <!-- QUESTIONS -->
+    <section class="card" id="sec-questions">
+      <h2><span class="num">3</span>Answer All Questions <span class="req">*</span></h2>
+      <ol class="questions" id="questions"></ol>
+      <div class="field explain" id="explainWrap" hidden>
+        <label for="explain">Please explain in detail all “Yes” answers <span class="req">*</span></label>
+        <textarea id="explain" rows="5" data-key="Explanation of “Yes” Answers" placeholder="Reference the question number for each Yes answer and give dates, details and outcome."></textarea>
+      </div>
+    </section>
+
+    <!-- EMPLOYMENT -->
+    <section class="card" id="sec-employment">
+      <h2><span class="num">4</span>Employment History</h2>
+      <p class="hint block">Occupation: If employed as a pilot, list all duties in addition to those normal for a pilot and indicate percentage of your total time on non-pilot related duties.</p>
+      <div class="rows" id="employmentRows"></div>
+      <button type="button" class="btn ghost" id="addEmployment">+ Add employer</button>
+    </section>
+
+    <!-- TOTAL HOURS -->
+    <section class="card" id="sec-hours">
+      <h2><span class="num">5</span>Pilot Experience <span class="sub">(Total Hours)</span></h2>
+      <div class="grid hours" id="totalHours"></div>
+    </section>
+
+    <!-- TRAINING -->
+    <section class="card" id="sec-training">
+      <h2><span class="num">6</span>Training</h2>
+      <p class="hint block">List most recent manufacturer’s approved initial ground &amp; flight schools and dates attended for make and model and similar aircraft.</p>
+      <div class="rows" id="trainingRows"></div>
+      <button type="button" class="btn ghost" id="addTraining">+ Add school</button>
+    </section>
+
+    <!-- MAKE & MODEL -->
+    <section class="card" id="sec-makemodel">
+      <h2><span class="num">7</span>Make &amp; Model Experience</h2>
+      <p class="hint block">Breakdown of experience of make and model to be operated and similar aircraft. Leave blank any type you have not flown.</p>
+      <div class="mm-scroll">
+        <table class="mm" id="mmTable">
+          <thead>
+            <tr class="grp">
+              <th rowspan="2" scope="col" class="type-col">Make &amp; Model</th>
+              <th colspan="4" scope="colgroup" class="pic">Total Logged Hours as Pilot‑in‑Command</th>
+              <th colspan="2" scope="colgroup" class="sic">Time as Second‑in‑Command</th>
+            </tr>
+            <tr>
+              <th scope="col" class="pic">Total Hours</th>
+              <th scope="col" class="pic">Last 90 Days</th>
+              <th scope="col" class="pic">Last 12 Months</th>
+              <th scope="col" class="pic">IFR Last 12 Months</th>
+              <th scope="col" class="sic">Total Hours</th>
+              <th scope="col" class="sic">Last 12 Months</th>
+            </tr>
+          </thead>
+          <tbody id="mmBody"></tbody>
+        </table>
+      </div>
+      <button type="button" class="btn ghost" id="addType">+ Add another aircraft type</button>
+
+      <div class="grid two flight-review">
+        <div class="field">
+          <label for="lastFR">Date of Last Flight Review</label>
+          <input id="lastFR" type="date" data-key="Date of Last Flight Review">
+        </div>
+      </div>
+    </section>
+
+    <!-- ATTESTATION -->
+    <section class="card" id="sec-sign">
+      <h2><span class="num">8</span>Certification &amp; Signature</h2>
+      <label class="check attest">
+        <input type="checkbox" id="attest" required data-key="Applicant Certification" data-true="I certify that the information in this form is true and complete to the best of my knowledge.">
+        <span>I certify that the information in this form is true and complete to the best of my knowledge. <span class="req">*</span></span>
+      </label>
+      <div class="grid two">
+        <div class="field">
+          <label for="sigName">Typed Full Name (signature) <span class="req">*</span></label>
+          <input id="sigName" type="text" class="sig" autocomplete="name" required data-key="Signature (Typed Full Name)">
+        </div>
+        <div class="field">
+          <label for="sigDate">Date <span class="req">*</span></label>
+          <input id="sigDate" type="date" required data-key="Signature Date">
+        </div>
+      </div>
+    </section>
+
+    <div class="status" id="status" role="status" aria-live="polite" hidden></div>
+
+    <div class="actions">
+      <button type="submit" class="btn primary" id="submitBtn">Submit to JetPros</button>
+      <button type="button" class="btn secondary" id="printBtn">Print / Save PDF</button>
+      <button type="button" class="btn link" id="resetBtn">Clear form</button>
+    </div>
+  </form>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">JetPros, LLC · Pilot History Form · Submissions are delivered to JetPros Operations</div>
+</footer>
+
+<template id="tpl-employment">
+  <div class="row-card">
+    <div class="row-head"><span class="row-title"></span><button type="button" class="remove" aria-label="Remove row">Remove</button></div>
+    <div class="grid three">
+      <div class="field"><label>Employer</label><input type="text" data-col="Employer"></div>
+      <div class="field"><label>Dates Employed</label><input type="text" data-col="Dates Employed" placeholder="e.g. 06/2019 – Present"></div>
+      <div class="field"><label>Occupation / Duties</label><textarea rows="2" data-col="Occupation"></textarea></div>
+    </div>
+  </div>
+</template>
+<template id="tpl-training">
+  <div class="row-card">
+    <div class="row-head"><span class="row-title"></span><button type="button" class="remove" aria-label="Remove row">Remove</button></div>
+    <div class="grid three">
+      <div class="field"><label>School</label><input type="text" data-col="School" placeholder="e.g. FlightSafety, CAE, Textron"></div>
+      <div class="field"><label>Model</label><input type="text" data-col="Model" placeholder="e.g. CE-525"></div>
+      <div class="field"><label>Dates Attended</label><input type="text" data-col="Dates Attended" placeholder="e.g. 03/10/2026 – 03/21/2026"></div>
+    </div>
+  </div>
+</template>
+
+<script src="assets/app.js"></script>
+</body>
+</html>
